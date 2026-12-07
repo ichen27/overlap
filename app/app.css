@@ -37,6 +37,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ov-cell {
+  -webkit-tap-highlight-color: transparent;
   position: relative;
   height: var(--ov-cell);
   border-radius: 3px;
@@ -100,16 +101,33 @@
 .ov-map .ov-cell {
   cursor: pointer;
 }
-/* A time everyone is free for the whole meeting. */
-.ov-free {
-  box-shadow: inset 0 0 0 2px #16171a;
-}
-/* A time chosen from the list, or the block pressed. */
-.ov-picked {
-  box-shadow:
-    inset 0 0 0 2px #16171a,
-    0 0 0 2px #16171a;
+/* A time everyone is free for the whole meeting: one outline around each stretch of it. Every
+   block of the stretch draws the sides, down across the gap to the next block; the first draws
+   the top and the last the bottom (parts/view.js, outlineClass). */
+.ov-free::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -4px 0;
+  border: solid #16171a;
+  border-width: 0 2px;
+  pointer-events: none;
   z-index: 1;
+}
+.ov-free-top::before {
+  border-top-width: 2px;
+  border-radius: 4px 4px 0 0;
+}
+.ov-free-end::before {
+  bottom: 0;
+  border-bottom-width: 2px;
+  border-radius: 0 0 4px 4px;
+}
+.ov-free-top.ov-free-end::before {
+  border-radius: 4px;
+}
+/* A time chosen from the list, or the block pressed: greyed over whatever shade it has. */
+.ov-picked {
+  background-image: linear-gradient(rgba(22, 23, 26, 0.2), rgba(22, 23, 26, 0.2));
 }
 /* One person's busy blocks, when that person is chosen: hatched, with the rest dimmed. */
 .ov-who::after {
@@ -284,4 +302,144 @@
   margin-top: 12px;
   padding: 16px 18px;
   box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* A schedule: the map on the left, what to read off it on the right. */
+.kit-page p.ov-cover {
+  margin: -8px 0 18px;
+  color: var(--ink-soft);
+}
+.ov-team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+.ov-main,
+.ov-side {
+  min-width: 0;
+}
+.kit-page p.ov-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+.ov-ramp {
+  display: inline-flex;
+  gap: 2px;
+}
+.ov-sw {
+  display: inline-block;
+  width: 20px;
+  height: 13px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(22, 23, 26, 0.08);
+}
+.ov-sw-free {
+  margin-left: 8px;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 2px #16171a;
+}
+.ov-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+/* A row that can be chosen: a time, or a person. */
+.ov-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--control);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.ov-pick strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ov-pick .ov-soft {
+  text-align: right;
+}
+.ov-pick:hover,
+.ov-pick[aria-pressed="true"] {
+  background: var(--selected);
+}
+.ov-pick[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+.ov-pick-none,
+.ov-pick-none:hover {
+  background: none;
+  cursor: default;
+}
+.ov-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ov-warn {
+  color: #7a2c06;
+  font-weight: 600;
+}
+.ov-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--control);
+  font-size: 14px;
+}
+.ov-detail p {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.ov-detail {
+  min-height: 92px;
+}
+
+@media (max-width: 860px) {
+  .ov-team {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Said to a screen reader, not drawn. */
+.ov-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What the last change in a dialog did, kept in view while the dialog scrolls. */
+.ov-sticky {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  background: var(--surface);
+}
+.kit-dialog .ov-sticky .kit-notice {
+  margin: 0 0 12px;
 }

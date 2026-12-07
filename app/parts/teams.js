@@ -31,3 +31,18 @@ export function teamsFrom(organization, myId) {
   }
   return teams.sort((a, b) => byName(a.label, b.label));
 }
+
+/**
+ * The people to invite: those ticked under the teams ticked, each once. `leftOut` holds the
+ * people unticked, each as "team/person". `already` are IDs to skip, such as people already in
+ * the schedule.
+ */
+export function chosenPeople(teams, teamsOn, leftOut, already = []) {
+  const people = new Map();
+  for (const team of teams) {
+    if (!teamsOn.includes(team.id)) continue;
+    for (const person of team.people)
+      if (!leftOut.includes(`${team.id}/${person.id}`) && !already.includes(person.id)) people.set(person.id, person);
+  }
+  return [...people.values()];
+}

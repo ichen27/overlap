@@ -1,10 +1,11 @@
 // Schedules: the ones a person is in, the ones they are invited to, and making a new one.
 import { useEffect, useState } from "react";
 import type { MouseEvent } from "react";
-import { Button, Dialog, Empty, Field, Link, Notice, Page, Section, Select, go } from "@slice/kit";
+import { Button, Dialog, Empty, Field, Link, Notice, Page, Section, go } from "@slice/kit";
 import { ask, shownName } from "../parts/api.js";
-import { teamsFrom } from "../parts/teams.js";
-import { slotLabel } from "../parts/week.js";
+import { Check, Hours, TeamPicker } from "../parts/form.tsx";
+import type { Team } from "../parts/form.tsx";
+import { chosenPeople, teamsFrom } from "../parts/teams.js";
 import { JOIN_MEANS, scheduleAddress } from "../parts/words.js";
 
 type Listed = {
@@ -16,14 +17,6 @@ type Listed = {
   people: number;
   covered: number;
 };
-type Team = { id: string; label: string; people: { id: string; name: string }[] };
-
-const FROM = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour * 2), label: slotLabel(hour * 2) }));
-const TO = Array.from({ length: 24 }, (_, hour) => ({
-  value: String(hour * 2 + 2),
-  label: hour === 23 ? "12 AM, the end of the day" : slotLabel(hour * 2 + 2),
-}));
-
 /** A card that is a link to a schedule, moving inside the app on a plain click. */
 function ScheduleCard({ schedule }: { schedule: Listed }) {
   const address = scheduleAddress(schedule.id);
@@ -101,13 +94,7 @@ export default function Home() {
   // A refusal is about what was sent. Once that changes it no longer applies.
   useEffect(() => setRefused(null), [name, from, to]);
 
-  const toggle = (list: string[], set: (next: string[]) => void, item: string) =>
-    set(list.includes(item) ? list.filter((one) => one !== item) : [...list, item]);
-
-  const invite = new Map<string, { id: string; name: string }>();
-  for (const team of teams)
-    if (teamsOn.includes(team.id))
-      for (const person of team.people) if (!leftOut.includes(`${team.id}/${person.id}`)) invite.set(person.id, person);
+  const invite = chosenPeople(teams, teamsOn, leftOut);
 
   function begin() {
     setName("");
@@ -129,7 +116,7 @@ export default function Home() {
         startSlot: Number(from),
         endSlot: Number(to),
         weekend,
-        invite: [...invite.values()],
+        invite,
       });
       setMaking(false);
       go(scheduleAddress(id));
@@ -226,14 +213,10 @@ export default function Home() {
           }}
         >
           <Field label="Name" value={name} onChange={setName} maxLength={80} required placeholder="Client team, fall" />
-          <div className="ov-pair">
-            <Select label="Show from" value={from} onChange={setFrom} options={FROM} />
-            <Select label="to" value={to} onChange={setTo} options={TO} />
-          </div>
-          <label className="ov-check">
-            <input type="checkbox" checked={weekend} onChange={(event) => setWeekend(event.target.checked)} />
+          <Hours from={from} to={to} onFrom={setFrom} onTo={setTo} />
+          <Check checked={weekend} onChange={setWeekend}>
             Show the weekend
-          </label>
+          </Check>
 
           <Section title="Invite a team">
             {teams.length === 0 ? (
@@ -242,37 +225,11 @@ export default function Home() {
               </p>
             ) : (
               <>
-                {teams.map((team) => (
-                  <div key={team.id}>
-                    <label className="ov-check">
-                      <input
-                        type="checkbox"
-                        checked={teamsOn.includes(team.id)}
-                        onChange={() => toggle(teamsOn, setTeamsOn, team.id)}
-                      />
-                      {team.label}
-                      <span className="ov-soft">{team.people.length} besides you</span>
-                    </label>
-                    {teamsOn.includes(team.id) && (
-                      <div className="ov-nested">
-                        {team.people.map((person) => (
-                          <label className="ov-check" key={person.id}>
-                            <input
-                              type="checkbox"
-                              checked={!leftOut.includes(`${team.id}/${person.id}`)}
-                              onChange={() => toggle(leftOut, setLeftOut, `${team.id}/${person.id}`)}
-                            />
-                            {shownName(person.name)}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                <TeamPicker teams={teams} teamsOn={teamsOn} leftOut={leftOut} onTeams={setTeamsOn} onLeftOut={setLeftOut} />
                 <p className="ov-soft">
-                  {invite.size === 0
+                  {invite.length === 0
                     ? "Nobody is invited yet. You can also send the schedule's link once it is made."
-                    : `${invite.size} invited. Each is asked to join, and their week is shown to nobody until they do.`}
+                    : `${invite.length} invited. Each is asked to join, and their week is shown to nobody until they do.`}
                 </p>
               </>
             )}
