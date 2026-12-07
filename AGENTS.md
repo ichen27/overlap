@@ -13,7 +13,10 @@ Repository: <https://github.com/ichen27/overlap> (public, MIT). A member app for
 
 ## Layout
 
-- `app/`: the app as Slice OS takes it.
+- `app/`: the app as Slice OS takes it. `app/parts/week.js` and `best.js` are the week and the map's numbers; `app/server.ts` is every rule about who is sent whose week.
+- `scripts/`: the checks and the publisher. `scripts/local-slice.mjs` runs `app/server.ts` on this computer, against a SQLite database, for the tests and the local preview.
+- `vendor/slice-server/`: a copy of Slice OS's server kit, which `server.ts` imports as `@slice/server`. Never edited here; see `THIRD-PARTY-NOTICES.md` for where it is from and how to update it.
+- `tests/`: `node --test`. `tests/server.test.mjs` holds a test for every refusal.
 - `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the build plan.
 - `docs/mockup/`: the mockup the design was approved from. It is a picture of the app, not its source.
 
@@ -28,7 +31,7 @@ npm ci
 bash ci/run.sh     # parse, tests, Slice OS's rules, bundle; the same as CI
 ```
 
-Write the test first for anything in `app/parts/`, `app/server.ts` or `scripts/`, and watch it fail. `scripts/app-files.mjs` carries a copy of Slice OS's rules for an app's files; update it when Slice OS's change.
+Write the test first for anything in `app/parts/`, `app/server.ts` or `scripts/`, and watch it fail. The server runs at Slice OS on Cloudflare D1: keep each request to a few database calls (use `db.batch`), bind at most 100 values in a statement, and read a schedule's people with joins, never a list of IDs. The local database refuses a statement with more than 100 values so a test catches it. `scripts/app-files.mjs` carries a copy of Slice OS's rules for an app's files; update it when Slice OS's change.
 
 ## Changes and publishing
 
