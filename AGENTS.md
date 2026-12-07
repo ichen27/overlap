@@ -1,0 +1,39 @@
+# Working on Overlap
+
+Repository: <https://github.com/ichen27/overlap> (public, MIT). A member app for Slice OS. Read `README.md` first, then the design in `docs/superpowers/specs/2026-12-07-overlap-design.md`.
+
+## What this is, and its hard limits
+
+- An app in Slice OS's app format: source in `app/`, built by Slice OS. The app never contains an `index.html`, a bar, a settings or sharing screen, or React itself; Slice OS supplies them. The contract is `docs/member-apps.md` and `platform/src/app-shape/` in `sliceconsultingsu/slice-launcher`.
+- Screens and parts may import only `react`, `@slice/kit` and the app's own files, by their whole name with the ending. No other library can be installed or loaded.
+- Server code is one file, `app/server.ts`. It imports `@slice/server` and nothing else, not even the app's own files.
+- The app cannot call another site, send email or run on a timer.
+- Other people's busy times are private to the schedules they joined. The rules are in the design under "Rules". Every address in `server.ts` checks who is asking before it reads or writes, and every refusal has a test. Do not add an address without one.
+- A person who has not saved a usual week is never counted or shown as free.
+
+## Layout
+
+- `app/`: the app as Slice OS takes it.
+- `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the build plan.
+- `docs/mockup/`: the mockup the design was approved from. It is a picture of the app, not its source.
+
+The build plan names every other file and what it is for. Update this section as they are added.
+
+## Setup and checks
+
+Nothing to install or run yet. The build plan's first task adds the checks (`bash ci/run.sh`) and the local preview (`npm run dev`); record them here when they exist.
+
+## Changes and publishing
+
+- Work on a branch, small commits, open a pull request, merge only after the checks pass. Do not push changes straight to `main`.
+- Publish only from `main`, after merging, as the owner and with the owner's connection to Slice OS. Publish a preview first and open it before publishing for real. Never commit the connection's pass or print it.
+- Commits are the owner's alone, under the owner's GitHub identity (`ichen27`), with no co-author or tool credit lines.
+
+## Shipping decisions
+
+Recorded December 7, 2026, by the owner:
+
+- **Where it runs:** Slice OS (`sliceos.app`) as a member app. Not deployed to Limelight Labs OS.
+- **Repository:** public, MIT license.
+- **Name:** a brand name, Overlap. Repository `ichen27/overlap`; app ID `overlap` if it is free at Slice OS (not checked yet).
+- **Announcement:** none.

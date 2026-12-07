@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>Slice Scheduling App Design</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<style>
+/* Layout: one working mockup at full width first, then the written design in a single reading column. */
+:root {
+  --bg: #f3f4f6; --surface: #ffffff; --ink: #16171a; --ink-soft: #3c3f46; --muted: #62656d;
+  --line: #e1e3e8; --accent: #b3410b; --chip: rgba(22,23,26,0.06);
+  --sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #141518; --surface: #1d1f23; --ink: #eceef2; --ink-soft: #cfd2d9; --muted: #a1a5ae; --line: #2e3138; --accent: #f08a4b; --chip: rgba(236,238,242,0.09); color-scheme: dark }
+}
+:root[data-theme="dark"] { --bg: #141518; --surface: #1d1f23; --ink: #eceef2; --ink-soft: #cfd2d9; --muted: #a1a5ae; --line: #2e3138; --accent: #f08a4b; --chip: rgba(236,238,242,0.09); color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 44px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+h1 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 14px; text-wrap: balance; max-width: 20ch; }
+h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; font-weight: 600; margin: 0 0 12px; text-wrap: balance; }
+h3 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+.lede { font-size: 18px; color: var(--ink-soft); max-width: 62ch; margin: 0; }
+.prose { max-width: 68ch; }
+.prose ul, .prose ol { margin: 0 0 12px; padding-left: 22px; }
+.prose li { margin-bottom: 6px; }
+a { color: var(--accent); }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+.note { font-size: 14px; color: var(--muted); }
+.tablebox { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); }
+th { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td:first-child { font-weight: 600; width: 30%; }
+.decide { background: var(--surface); border-radius: 14px; padding: 22px 24px; box-shadow: 0 0 0 1px var(--line); }
+.names { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.names li { background: var(--chip); border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: 14.5px; }
+
+/* ---- The mockup. It pictures a Slice OS app, which has one light look, so it keeps its own fixed colors. ---- */
+.app { --a-ink: #16171a; --a-soft: #3c3f46; --a-muted: #62656d; --a-canvas: #f3f4f6; --a-surface: #ffffff; --a-line: #e9eaee; --a-field: #d5d7de; --a-chip: rgba(22,23,26,0.06); --a-accent: #b3410b;
+  background: var(--a-canvas); color: var(--a-ink); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgba(22,23,26,0.10), 0 24px 48px -24px rgba(22,23,26,0.30); font-size: 14px; line-height: 1.4; color-scheme: light; }
+.app-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid #e1e3e8; }
+.app-icon { width: 24px; height: 24px; border-radius: 7px; background: var(--a-ink); display: grid; grid-template-columns: repeat(3, 4px); grid-auto-rows: 4px; gap: 2px; place-content: center; }
+.app-icon i { background: #f3f4f6; border-radius: 1px; }
+.app-icon i:nth-child(2), .app-icon i:nth-child(6), .app-icon i:nth-child(7) { background: #ee9560; }
+.app-name { font-weight: 600; }
+.badge { font-family: var(--mono); font-size: 11px; background: var(--a-chip); color: var(--a-soft); border-radius: 999px; padding: 2px 9px; }
+.app-bar .grow { flex: 1; }
+.app-body { display: grid; grid-template-columns: 168px minmax(0, 1fr); }
+.side { padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; }
+.side button { all: unset; box-sizing: border-box; cursor: pointer; padding: 8px 12px; border-radius: 10px; color: var(--a-soft); font-weight: 500; }
+.side button:hover { background: rgba(22,23,26,0.05); }
+.side button[aria-current="true"] { background: var(--a-surface); color: var(--a-ink); box-shadow: 0 0 0 1px rgba(22,23,26,0.04), 0 1px 2px rgba(22,23,26,0.06); }
+.app button:focus-visible, .app select:focus-visible { outline: 2px solid var(--a-accent); outline-offset: 2px; }
+.screen { padding: 16px 18px 20px; min-width: 0; }
+.s-head { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.s-title { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.s-sub { color: var(--a-muted); margin: 2px 0 0; font-size: 13px; }
+.s-head .grow { flex: 1; }
+.btn { all: unset; box-sizing: border-box; cursor: pointer; height: 34px; padding: 0 13px; border-radius: 9px; background: var(--a-surface); box-shadow: 0 0 0 1px var(--a-field); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.btn.main { background: var(--a-ink); color: #fff; box-shadow: none; }
+.btn.small { height: 28px; padding: 0 9px; font-size: 13px; }
+.seg { display: inline-flex; background: var(--a-chip); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 8px; font-weight: 500; color: var(--a-soft); }
+.seg button[aria-pressed="true"] { background: var(--a-surface); color: var(--a-ink); box-shadow: 0 1px 2px rgba(22,23,26,0.10); }
+.weeknav { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.weeknav span { min-width: 108px; text-align: center; font-variant-numeric: tabular-nums; }
+.card { background: var(--a-surface); border-radius: 14px; padding: 14px; box-shadow: 0 0 0 1px rgba(22,23,26,0.04), 0 1px 2px rgba(22,23,26,0.04), 0 10px 28px -14px rgba(22,23,26,0.14); }
+.team { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 14px; align-items: start; }
+.aside { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-muted); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.grid { display: grid; grid-template-columns: 46px repeat(var(--days, 5), minmax(0, 1fr)); gap: 2px; user-select: none; -webkit-user-select: none; }
+.grid .dh { text-align: center; font-weight: 600; font-size: 12.5px; padding-bottom: 4px; }
+.grid .th { font-family: var(--mono); font-size: 10.5px; color: var(--a-muted); text-align: right; padding-right: 6px; line-height: 18px; height: 18px; }
+.cell { height: 18px; border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 1px rgba(22,23,26,0.07); position: relative; }
+.heat .cell { cursor: pointer; }
+.heat .cell.best { box-shadow: inset 0 0 0 2px #16171a; }
+.heat .cell.sel { box-shadow: inset 0 0 0 2px #16171a, 0 0 0 2px #16171a; z-index: 1; }
+.heat .cell.who::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: repeating-linear-gradient(135deg, rgba(22,23,26,0.75) 0 2px, transparent 2px 5px); }
+.heat.focus .cell:not(.who) { opacity: 0.45; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 12.5px; color: var(--a-soft); }
+.legend .ramp { display: inline-flex; gap: 2px; vertical-align: middle; }
+.sw { width: 20px; height: 13px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(22,23,26,0.07); display: inline-block; }
+.sw.out { background: #fff; box-shadow: inset 0 0 0 2px #16171a; }
+.best-list, .people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.best-list button, .people button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; padding: 7px 8px; border-radius: 8px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.best-list button:hover, .people button:hover, .best-list button[aria-pressed="true"], .people button[aria-pressed="true"] { background: #f1f2f4; }
+.best-list .when { font-weight: 600; font-variant-numeric: tabular-nums; }
+.best-list .cost, .people .st { font-size: 12.5px; color: var(--a-muted); text-align: right; }
+.people .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--a-chip); display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 600; margin-right: 8px; flex: none; }
+.people .nm { display: flex; align-items: center; font-weight: 500; }
+.people .none { color: var(--a-muted); cursor: default; }
+.people .none:hover { background: none; }
+.people .st.warn { color: #8a3306; font-weight: 600; }
+select.sel { font: inherit; font-size: 12.5px; height: 26px; border-radius: 7px; border: 1px solid var(--a-field); background: #fff; color: var(--a-ink); padding: 0 6px; }
+.detail { font-size: 13px; color: var(--a-soft); min-height: 74px; }
+.detail b { color: var(--a-ink); }
+.mine .cell { cursor: crosshair; }
+.mine .grid { touch-action: none; }
+.mine .cell.busy { background: #3c3f46; box-shadow: none; }
+.mine .cell.diff::after { content: ""; position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #ee9560; box-shadow: 0 0 0 1.5px #fff; }
+.mine-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; font-size: 13px; color: var(--a-soft); }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.list .card { cursor: pointer; text-align: left; font: inherit; color: inherit; border: 0; }
+.list .card.off { cursor: default; opacity: 0.65; }
+.list h4 { margin: 0 0 2px; font-size: 16px; font-weight: 600; }
+.list p { margin: 0; color: var(--a-muted); font-size: 13px; }
+.meter { height: 6px; border-radius: 3px; background: var(--a-chip); margin: 12px 0 6px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--a-ink); border-radius: 3px; }
+.notice { background: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 0 0 1px var(--a-field); font-size: 13px; color: var(--a-soft); margin-bottom: 14px; }
+@media (max-width: 860px) {
+  .app-body { grid-template-columns: minmax(0, 1fr); }
+  .side { flex-direction: row; padding: 8px 10px 0; }
+  .team { grid-template-columns: minmax(0, 1fr); }
+  .screen { padding: 12px 10px 16px; }
+  .grid { grid-template-columns: 38px repeat(var(--days, 5), minmax(0, 1fr)); }
+  .cell, .grid .th { height: 15px; line-height: 15px; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Design approved December 7, 2026 · nothing is built yet</p>
+    <h1>A shared busy-time map for Slice teams</h1>
+    <p class="lede">Each person marks when they are busy. A team's schedule lays everyone's busy times on top of each other, so the lightest parts of the week are when the most people are free, and the app lists the best meeting times outright. The mockup below works: paint your week, then look at the team.</p>
+  </header>
+
+  <section aria-label="Working mockup">
+    <div class="app" id="app">
+      <div class="app-bar">
+        <span class="app-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="app-name">Overlap</span>
+        <span class="grow"></span>
+        <span class="badge">Mockup · made-up people</span>
+      </div>
+      <div class="app-body">
+        <nav class="side" aria-label="Sections of the app">
+          <button type="button" id="nav-list" data-go="list">Schedules</button>
+          <button type="button" id="nav-mine" data-go="mine">My week</button>
+        </nav>
+        <div class="screen">
+
+          <div id="scr-list" hidden>
+            <div class="s-head">
+              <div><h3 class="s-title">Schedules</h3><p class="s-sub">The schedules you are part of.</p></div>
+              <span class="grow"></span>
+              <button type="button" class="btn main" id="new-btn">New schedule</button>
+            </div>
+            <div class="notice" id="new-note" hidden>In the app this opens a short form: a name, the days and hours to show, and the people. Pick one of your Slice teams to add its members in one step, or copy a link that lets any Slice member join.</div>
+            <div class="list">
+              <button type="button" class="card" data-go="team">
+                <h4>Example client team</h4>
+                <p>You made this schedule</p>
+                <div class="meter"><i style="width:83%"></i></div>
+                <p>5 of 6 people have filled in their week</p>
+              </button>
+              <div class="card off">
+                <h4>Recruiting committee</h4>
+                <p>Made by Jordan Blake</p>
+                <div class="meter"><i style="width:37%"></i></div>
+                <p>3 of 8 filled in · not part of this mockup</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="scr-team" hidden>
+            <div class="s-head">
+              <div><h3 class="s-title">Example client team</h3><p class="s-sub">Covers 5 of 6 people. Riley Tran has not filled in a week and is left out of the count.</p></div>
+              <span class="grow"></span>
+              <span class="weeknav"><button type="button" class="btn small" data-week="-1" aria-label="Earlier week">‹</button><span class="wk-label"></span><button type="button" class="btn small" data-week="1" aria-label="Later week">›</button></span>
+              <button type="button" class="btn" id="copy-btn">Copy link</button>
+            </div>
+            <div class="team">
+              <div class="card heat" id="heat-card">
+                <div class="grid" id="heat"></div>
+                <div class="legend">
+                  <span><span class="ramp" id="ramp"></span></span>
+                  <span>nobody busy → everyone busy</span>
+                  <span><span class="sw out"></span> everyone free for the whole meeting</span>
+                  <label><input type="checkbox" id="weekend"> Show the weekend</label>
+                </div>
+              </div>
+              <div class="aside">
+                <div class="card">
+                  <p class="label"><span>Best times</span>
+                    <select class="sel" id="len" aria-label="Meeting length"><option value="1">30 min</option><option value="2" selected>1 hour</option><option value="3">1.5 hours</option><option value="4">2 hours</option></select></p>
+                  <ul class="best-list" id="best"></ul>
+                </div>
+                <div class="card">
+                  <p class="label"><span>People</span><span style="text-transform:none;letter-spacing:0">press one to see their week</span></p>
+                  <ul class="people" id="people"></ul>
+                </div>
+                <div class="card">
+                  <p class="label"><span>This half hour</span></p>
+                  <div class="detail" id="detail">Point at or press a block to see who is busy and who is free.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="scr-mine" class="mine" hidden>
+            <div class="s-head">
+              <div><h3 class="s-title">My week</h3><p class="s-sub">Drag across the times you are busy. Every schedule you are in uses this.</p></div>
+              <span class="grow"></span>
+              <span class="seg" role="group" aria-label="Which week to change">
+                <button type="button" data-mode="usual">My usual week</button>
+                <button type="button" data-mode="week">One week only</button>
+              </span>
+              <span class="weeknav" id="mine-week" hidden><button type="button" class="btn small" data-week="-1" aria-label="Earlier week">‹</button><span class="wk-label"></span><button type="button" class="btn small" data-week="1" aria-label="Later week">›</button></span>
+            </div>
+            <div class="card">
+              <div class="grid" id="paint" style="--days:7"></div>
+              <div class="mine-foot">
+                <span id="hours"></span>
+                <span id="diff-note" hidden><span class="sw" style="background:#3c3f46;position:relative;vertical-align:middle"></span> an orange dot marks a change from your usual week</span>
+                <button type="button" class="btn small" id="reset" hidden>Back to my usual week</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px">The people and their classes are invented. In the mockup, Sam's Friday class is cancelled and Avery has an exam on Thursday evening in the week of December 7 only, so that week differs from the next.</p>
+  </section>
+
+  <section class="prose">
+    <h2>How a person uses it</h2>
+    <ol>
+      <li><strong>Mark your usual week, once.</strong> Classes, work shifts, anything that repeats. This is kept per person, not per team, so nobody types the same class schedule into three schedules.</li>
+      <li><strong>Make a schedule and add people.</strong> Pick one of your Slice teams to add its members, or copy the schedule's link into the group chat. A Slice member who opens the link is asked to join.</li>
+      <li><strong>Open the schedule.</strong> The map shows the week. Darker means more people busy. The app lists the best times for the meeting length you choose and outlines them on the map.</li>
+      <li><strong>When one week is different,</strong> an exam or a trip, change that week only. Your usual week stays as it was.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Calls I made, for you to accept or strike</h2>
+    <div class="tablebox">
+    <table>
+      <thead><tr><th>Decision</th><th>Why</th><th>What it costs</th></tr></thead>
+      <tbody>
+        <tr><td>A usual week per person, plus changes for single weeks</td><td>You said people enter busy times "week to week". Most of a student's week repeats, so asking for it again every week is how these tools go empty.</td><td>A usual week goes stale at the start of a semester. The app shows when each person last changed theirs and asks again when Slice's semester changes.</td></tr>
+        <tr><td>Someone who has not filled in is left out, and named</td><td>People mark busy, so an empty week looks exactly like a free one. Counting it as free would make the map wrong in the most convincing way.</td><td>The map can say "everyone free" while one person is unknown. The heading says how many people the map covers.</td></tr>
+        <tr><td>Each schedule has its own people, inside the app</td><td>Slice OS shares an app with people, not a part of an app. So the app is open to every member and each schedule checks who is in it.</td><td>That check is the app's own code, which Slice OS does not review. It needs its own tests.</td></tr>
+        <tr><td>Other people see busy or free, never a reason</td><td>Nobody has to explain a block, and there is nothing private to leak beyond the block itself.</td><td>You cannot tell a class from "would rather not".</td></tr>
+        <tr><td>Half-hour blocks, 8 AM to 10 PM, weekdays first</td><td>Fine enough for classes, coarse enough to paint with a thumb. The person who makes a schedule can change its hours and turn on the weekend.</td><td>A class ending at 10:50 is marked to 11:00.</td></tr>
+        <tr><td>One time zone</td><td>Slice meets in Syracuse. Times are stored as written, with no conversion.</td><td>Wrong for anyone answering from another time zone, such as over a break.</td></tr>
+        <tr><td>One color, darker for busier, best times outlined</td><td>One color in steps is read correctly without a key. The outline means the answer does not depend on telling two pale shades apart.</td><td>None I can see.</td></tr>
+        <tr><td>No tools for a member's AI in the first version</td><td>"Find a time for my team" would be a good one, and it is cheap to add once the app holds real weeks.</td><td>Left for a second version.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="prose">
+    <h2>What it will not do</h2>
+    <ul>
+      <li><strong>Let anyone outside Slice in.</strong> Every Slice OS app answers only a signed-in member. Open pages, which would allow it, were merged into Slice OS on December 7, 2026 and are switched off. A guest screen could be added once they are on.</li>
+      <li><strong>Read Google Calendar.</strong> A Slice app cannot call another service, so busy times are painted by hand.</li>
+      <li><strong>Send reminders or invitations.</strong> A Slice app cannot send email or run on a timer. The link in the group chat is the reminder.</li>
+      <li><strong>Book the meeting.</strong> It finds the time. Putting it on calendars stays where you do that now.</li>
+      <li><strong>Mark a time as "if I must".</strong> Busy or free only, for now.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Where this could go wrong</h2>
+    <ul>
+      <li><strong>People do not fill it in.</strong> This is what kills every tool of this kind, and the app cannot nudge anyone. What I am counting on is that a usual week takes under two minutes and is asked for once. The test is real: give it to one team and see whether everyone has filled in within a day without being chased twice.</li>
+      <li><strong>The map shows more than someone expects.</strong> Joining any schedule shows your busy and free times to everyone in it, for every week. The join screen says so before a person joins. Whoever made the schedule can remove people and replace the link.</li>
+      <li><strong>Saving shared data on Slice OS is new.</strong> It was switched on December 1 and for apps in the current format on December 7. No rule has yet been seen to refuse a second member on the live site, and an app's server code cannot be run on this computer. I will test the rules against a local database and then with a second member's account on the live preview before it goes live.</li>
+      <li><strong>Adding a whole Slice team may not work for everyone.</strong> Slice OS tells an app about the firm's teams only when the person, and everyone who runs the app, can see the member directory. Anyone else is shown only their own teams, and the link still works.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">How it is built</h2>
+    <ul>
+      <li><strong>A Slice OS member app</strong> in the current app format: three screens (<code>home</code>, <code>mine</code>, <code>schedule</code>), two sections in the bar (Schedules, My week), Slice's own components and look. Its own repository; nothing enters the Slice OS repository.</li>
+      <li><strong>Data</strong> in the app's own database, through addresses of the app's own under <code>/api/</code>, because Slice OS's built-in list rules cannot say "only the people in this schedule". Four tables: schedules, the people in each, each person's usual week, and each person's changes for a given week.</li>
+      <li><strong>One week is kept as its differences</strong> from the usual week, so changing your usual week later still carries into weeks you had already adjusted.</li>
+      <li><strong>The rules the server enforces:</strong> you can change only your own weeks; you can read someone's busy times only through a schedule you are both in; only the person who made a schedule can rename it, remove people, replace its link or delete it.</li>
+      <li><strong>Tests</strong> for the best-times ranking and for each of those refusals, run against a local database; a browser test for painting with a mouse and with touch.</li>
+      <li><strong>Publishing</strong> goes through Slice OS's builder tools, which this session is not connected to. That needs your sign-in, as it did for the QR code app.</li>
+    </ul>
+
+    <h2 style="margin-top:32px">Done means</h2>
+    <ul>
+      <li>Two real member accounts in one schedule each see the other's busy times, and a third account outside it is refused.</li>
+      <li>A person with nothing filled in is never counted as free, anywhere.</li>
+      <li>Painting works on a phone.</li>
+      <li>The best times listed match the map for meetings of 30 minutes to 2 hours.</li>
+    </ul>
+  </section>
+
+  <section class="decide prose">
+    <h2>Decided, and one change since</h2>
+    <h3>Decided on December 7, 2026</h3>
+    <ul>
+      <li>The name is <strong>Overlap</strong>, on GitHub and on Slice OS.</li>
+      <li>The repository is public, under the MIT license.</li>
+      <li>Slice OS only, and no announcement.</li>
+    </ul>
+    <h3>One change made while planning</h3>
+    <p>Someone added to a schedule from a Slice team is <strong>invited</strong>, and their busy times show only after they accept. Without that, anyone could add a person to a new schedule and read their week.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var START = 8, ROWS = 28;
+  var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var WEEKS = ['Dec 7', 'Dec 14', 'Dec 21'];
+  var RAMP = ['#ffffff', '#fbd9c2', '#f6b48a', '#ea8a52', '#cf5f26', '#9c3a0c'];
+
+  function slot(t) { var p = t.split(':'); return (Number(p[0]) - START) * 2 + (Number(p[1]) >= 30 ? 1 : 0); }
+  function cellsOf(list) {
+    var out = [];
+    list.forEach(function (b) {
+      b[0].forEach(function (d) { for (var r = slot(b[1]); r < slot(b[2]); r++) out.push(d * ROWS + r); });
+    });
+    return out;
+  }
+  function week(list) { var a = new Uint8Array(7 * ROWS); cellsOf(list).forEach(function (c) { a[c] = 1; }); return a; }
+  function person(id, name, filled, usual, changes) {
+    var diff = WEEKS.map(function () { return new Set(); });
+    Object.keys(changes || {}).forEach(function (w) { cellsOf(changes[w]).forEach(function (c) { diff[w].add(c); }); });
+    return { id: id, name: name, filled: filled, usual: week(usual), diff: diff, changed: filled ? 'filled in' : 'not filled in' };
+  }
+  var people = [
+    person('you', 'You', true, [[[0, 2], '9:30', '11:00'], [[1, 3], '11:00', '12:30'], [[0, 2], '14:00', '15:30'], [[4], '10:00', '12:00'], [[1], '18:00', '20:00']]),
+    person('avery', 'Avery Cole', true, [[[0, 2, 4], '10:30', '12:00'], [[1, 3], '9:30', '11:00'], [[1, 3], '14:00', '15:30'], [[2], '16:00', '18:00'], [[5], '10:00', '14:00']], { 0: [[[3], '19:00', '21:00']] }),
+    person('jordan', 'Jordan Blake', true, [[[0, 1, 2, 3], '8:00', '9:30'], [[0, 2], '12:30', '14:00'], [[1, 3], '12:30', '14:00'], [[2], '18:00', '21:00'], [[4], '13:00', '15:00']]),
+    person('sam', 'Sam Rivera', true, [[[1, 3], '8:00', '11:00'], [[0, 2, 4], '11:30', '12:30'], [[0, 2], '15:30', '17:00'], [[3], '17:00', '19:00'], [[6], '12:00', '16:00']], { 0: [[[4], '11:30', '12:30']] }),
+    person('morgan', 'Morgan Diaz', true, [[[0, 2], '9:30', '11:00'], [[1, 3], '15:30', '17:00'], [[0, 2], '12:00', '13:00'], [[4], '8:00', '10:00'], [[1], '19:00', '21:00']]),
+    person('riley', 'Riley Tran', false, [])
+  ];
+  var you = people[0];
+  var state = { screen: 'team', week: 0, len: 2, weekend: false, focus: null, mode: 'usual', sel: null, pick: null };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function busy(p, c) { return (p.usual[c] ^ (p.diff[state.week].has(c) ? 1 : 0)) === 1; }
+  function filled() { return people.filter(function (p) { return p.filled; }); }
+  function shownDays() { return state.weekend ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4]; }
+  function clock(r) {
+    var m = START * 60 + r * 30, h = Math.floor(m / 60), mm = m % 60, h12 = ((h + 11) % 12) + 1;
+    return h12 + ':' + (mm < 10 ? '0' : '') + mm + ' ' + (h < 12 ? 'AM' : 'PM');
+  }
+  function span(a, b) {
+    var s = clock(a), e = clock(b);
+    if (s.slice(-2) === e.slice(-2)) s = s.slice(0, -3);
+    return s.replace(':00', '') + ' – ' + e.replace(':00', '');
+  }
+  function mix(a, b, t) {
+    function ch(hex, i) { return parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16); }
+    var out = '#';
+    for (var i = 0; i < 3; i++) { var v = Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16); out += v.length < 2 ? '0' + v : v; }
+    return out;
+  }
+  function heatColor(count, n) {
+    if (!count || !n) return RAMP[0];
+    var x = 1 + (count - 1) / Math.max(1, n - 1) * (RAMP.length - 2), lo = Math.floor(x);
+    return lo >= RAMP.length - 1 ? RAMP[RAMP.length - 1] : mix(RAMP[lo], RAMP[lo + 1], x - lo);
+  }
+
+  /* Who is busy at any point of a meeting that starts at row r on day d. */
+  function busyIn(d, r, len) {
+    return filled().filter(function (p) { for (var k = 0; k < len; k++) if (busy(p, d * ROWS + r + k)) return true; return false; });
+  }
+  function bestTimes() {
+    var len = state.len, free = [], near = [];
+    shownDays().forEach(function (d) {
+      var run = null;
+      for (var r = 0; r + len <= ROWS; r++) {
+        var who = busyIn(d, r, len), key = who.map(function (p) { return p.id; }).join(',');
+        if (run && run.key === key && who.length <= 1) { run.end = r + len; continue; }
+        if (run) (run.who.length ? near : free).push(run);
+        run = who.length <= 1 ? { d: d, start: r, end: r + len, who: who, key: key } : null;
+      }
+      if (run) (run.who.length ? near : free).push(run);
+    });
+    free.sort(function (a, b) { return (b.end - b.start) - (a.end - a.start) || a.d - b.d || a.start - b.start; });
+    near.sort(function (a, b) { return (b.end - b.start) - (a.end - a.start) || a.d - b.d || a.start - b.start; });
+    var list = free.slice(0, 5);
+    if (list.length < 3) list = list.concat(near.slice(0, 5 - list.length));
+    return { list: list, free: free };
+  }
+
+  function renderHeat() {
+    var grid = $('heat'), days = shownDays(), ppl = filled(), n = ppl.length;
+    var best = bestTimes(), bestCells = new Set();
+    best.free.forEach(function (w) { for (var r = w.start; r < w.end; r++) bestCells.add(w.d * ROWS + r); });
+    var focus = state.focus && people.filter(function (p) { return p.id === state.focus; })[0];
+    grid.style.setProperty('--days', days.length);
+    grid.textContent = '';
+    $('heat-card').classList.toggle('focus', !!focus);
+    grid.appendChild(el('div'));
+    days.forEach(function (d) { grid.appendChild(el('div', 'dh', DAYS[d])); });
+    for (var r = 0; r < ROWS; r++) {
+      grid.appendChild(el('div', 'th', r % 2 === 0 ? clock(r).replace(':00', '') : ''));
+      days.forEach(function (d) {
+        var c = d * ROWS + r, count = ppl.filter(function (p) { return busy(p, c); }).length;
+        var cell = el('div', 'cell');
+        cell.dataset.c = c;
+        cell.style.background = heatColor(count, n);
+        if (bestCells.has(c)) cell.classList.add('best');
+        if (focus && busy(focus, c)) cell.classList.add('who');
+        if (state.sel === c) cell.classList.add('sel');
+        if (state.pick && state.pick.d === d && r >= state.pick.start && r < state.pick.end) cell.classList.add('sel');
+        grid.appendChild(cell);
+      });
+    }
+    var list = $('best'); list.textContent = '';
+    if (!best.list.length) list.appendChild(el('li', 'note', 'No time this week has at most one person busy. Try a shorter meeting or the weekend.'));
+    best.list.forEach(function (w) {
+      var li = el('li'), b = el('button'); b.type = 'button';
+      var on = state.pick && state.pick.d === w.d && state.pick.start === w.start && state.pick.end === w.end;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.appendChild(el('span', 'when', DAYS[w.d] + ' ' + span(w.start, w.end)));
+      b.appendChild(el('span', 'cost', w.who.length ? 'without ' + w.who[0].name.split(' ')[0] : 'everyone free'));
+      b.addEventListener('click', function () { state.pick = on ? null : w; state.sel = null; renderHeat(); });
+      li.appendChild(b); list.appendChild(li);
+    });
+    var pl = $('people'); pl.textContent = '';
+    people.forEach(function (p) {
+      var li = el('li'), b = el('button', p.filled ? '' : 'none'); b.type = 'button';
+      if (!p.filled) b.disabled = true; else b.setAttribute('aria-pressed', state.focus === p.id ? 'true' : 'false');
+      var nm = el('span', 'nm');
+      nm.appendChild(el('span', 'dot', p.name.split(' ').map(function (s) { return s[0]; }).join('')));
+      nm.appendChild(document.createTextNode(p.name));
+      b.appendChild(nm);
+      b.appendChild(el('span', 'st' + (p.filled ? '' : ' warn'), p.changed));
+      if (p.filled) b.addEventListener('click', function () { state.focus = state.focus === p.id ? null : p.id; renderHeat(); });
+      li.appendChild(b); pl.appendChild(li);
+    });
+  }
+  function showDetail(c) {
+    var d = Math.floor(c / ROWS), r = c % ROWS, ppl = filled();
+    var b = ppl.filter(function (p) { return busy(p, c); }), f = ppl.filter(function (p) { return !busy(p, c); });
+    var names = function (a) { return a.length ? a.map(function (p) { return p.name; }).join(', ') : 'nobody'; };
+    var box = $('detail'); box.textContent = '';
+    box.appendChild(el('b', '', DAYS[d] + ' ' + span(r, r + 1)));
+    box.appendChild(el('div', '', b.length + ' of ' + ppl.length + ' busy'));
+    box.appendChild(el('div', '', 'Busy: ' + names(b)));
+    box.appendChild(el('div', '', 'Free: ' + names(f)));
+    box.appendChild(el('div', '', 'Not filled in: Riley Tran'));
+  }
+  $('heat').addEventListener('pointerover', function (e) { var t = e.target.closest('.cell'); if (t) showDetail(Number(t.dataset.c)); });
+  $('heat').addEventListener('click', function (e) {
+    var t = e.target.closest('.cell'); if (!t) return;
+    var c = Number(t.dataset.c); state.sel = state.sel === c ? null : c; state.pick = null; renderHeat(); showDetail(c);
+  });
+  $('len').addEventListener('change', function (e) { state.len = Number(e.target.value); state.pick = null; renderHeat(); });
+  $('weekend').addEventListener('change', function (e) { state.weekend = e.target.checked; state.pick = null; state.sel = null; renderHeat(); });
+  $('copy-btn').addEventListener('click', function (e) { e.currentTarget.textContent = 'Link copied (mockup)'; });
+  $('new-btn').addEventListener('click', function () { $('new-note').hidden = !$('new-note').hidden; });
+
+  /* My week: drag to paint. */
+  var painting = false, paintTo = true;
+  function renderPaint() {
+    var grid = $('paint'); grid.textContent = '';
+    grid.appendChild(el('div'));
+    DAYS.forEach(function (d) { grid.appendChild(el('div', 'dh', d)); });
+    for (var r = 0; r < ROWS; r++) {
+      grid.appendChild(el('div', 'th', r % 2 === 0 ? clock(r).replace(':00', '') : ''));
+      for (var d = 0; d < 7; d++) { var cell = el('div', 'cell'); cell.dataset.c = d * ROWS + r; grid.appendChild(cell); paintCell(cell); }
+    }
+    var week = state.mode === 'week';
+    document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === state.mode ? 'true' : 'false'); });
+    $('mine-week').hidden = !week; $('diff-note').hidden = !week; $('reset').hidden = !week || !you.diff[state.week].size;
+    paintFoot();
+  }
+  function mineBusy(c) { return state.mode === 'week' ? busy(you, c) : you.usual[c] === 1; }
+  function paintCell(cell) {
+    var c = Number(cell.dataset.c);
+    cell.classList.toggle('busy', mineBusy(c));
+    cell.classList.toggle('diff', state.mode === 'week' && you.diff[state.week].has(c));
+  }
+  function paintFoot() {
+    var n = 0; for (var c = 0; c < 7 * ROWS; c++) if (mineBusy(c)) n++;
+    $('hours').textContent = 'Busy ' + (n / 2) + ' hours ' + (state.mode === 'week' ? 'in the week of ' + WEEKS[state.week] : 'in a usual week') + ', between 8 AM and 10 PM';
+    $('reset').hidden = state.mode !== 'week' || !you.diff[state.week].size;
+  }
+  function setCell(cell) {
+    var c = Number(cell.dataset.c);
+    if (state.mode === 'week') { if ((you.usual[c] === 1) !== paintTo) you.diff[state.week].add(c); else you.diff[state.week].delete(c); }
+    else you.usual[c] = paintTo ? 1 : 0;
+    paintCell(cell); paintFoot();
+  }
+  function cellAt(e) { var t = document.elementFromPoint(e.clientX, e.clientY); t = t && t.closest ? t.closest('#paint .cell') : null; return t; }
+  $('paint').addEventListener('pointerdown', function (e) {
+    var cell = cellAt(e); if (!cell) return;
+    e.preventDefault(); painting = true; paintTo = !mineBusy(Number(cell.dataset.c)); setCell(cell);
+  });
+  window.addEventListener('pointermove', function (e) { if (!painting) return; var cell = cellAt(e); if (cell && mineBusy(Number(cell.dataset.c)) !== paintTo) setCell(cell); });
+  window.addEventListener('pointerup', function () { painting = false; });
+  window.addEventListener('pointercancel', function () { painting = false; });
+  document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { state.mode = b.dataset.mode; renderPaint(); }); });
+  $('reset').addEventListener('click', function () { you.diff[state.week].clear(); renderPaint(); });
+
+  function show() {
+    ['list', 'team', 'mine'].forEach(function (s) { $('scr-' + s).hidden = s !== state.screen; });
+    $('nav-list').setAttribute('aria-current', state.screen !== 'mine' ? 'true' : 'false');
+    $('nav-mine').setAttribute('aria-current', state.screen === 'mine' ? 'true' : 'false');
+    document.querySelectorAll('.wk-label').forEach(function (n) { n.textContent = 'Week of ' + WEEKS[state.week]; });
+    if (state.screen === 'team') renderHeat();
+    if (state.screen === 'mine') renderPaint();
+  }
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { state.screen = b.dataset.go; show(); }); });
+  document.querySelectorAll('[data-week]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.week = Math.min(WEEKS.length - 1, Math.max(0, state.week + Number(b.dataset.week)));
+      state.pick = null; state.sel = null; show();
+    });
+  });
+  var ramp = $('ramp');
+  for (var i = 0; i <= 5; i++) { var s = el('span', 'sw'); s.style.background = heatColor(i, 5); ramp.appendChild(s); }
+  show();
+})();
+</script>
+
+</body>
+</html>
