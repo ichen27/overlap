@@ -52,6 +52,20 @@ export function createSaver(send, onState) {
   };
 }
 
+/**
+ * Resolves once the page's fonts have arrived, or after `wait` milliseconds if they have not.
+ * Text in a stand-in font can take more lines than it will in the real one, so anything drawn
+ * under it moves when the font arrives. A screen that is painted on waits for this first.
+ */
+export function fontsIn(page = globalThis.document, wait = 2000) {
+  if (!page?.fonts) return Promise.resolve();
+  // Laying the page out is what makes a browser ask for a font it has not needed until now.
+  void page.body?.offsetHeight;
+  let timer;
+  const waited = new Promise((done) => (timer = setTimeout(done, wait)));
+  return Promise.race([Promise.resolve(page.fonts.ready).catch(() => {}), waited]).then(() => clearTimeout(timer));
+}
+
 /** A member's name as shown. Slice OS can give an empty one. */
 export const shownName = (name) => (typeof name === "string" && name.trim()) || "A member";
 

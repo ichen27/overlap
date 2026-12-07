@@ -1,5 +1,6 @@
-// The three things only a browser can show: a week painted with a mouse is saved, a week painted
-// with a finger is saved, and two people in a schedule see each other on the map.
+// What only a browser can show: a week painted with a mouse is saved, a week painted with a
+// finger is saved, two people in a schedule see each other on the map, and the grid is not drawn
+// until the font is in.
 //
 // The tests share the preview's database and run in the order written: the third relies on the
 // weeks the first two painted.
@@ -95,4 +96,21 @@ test("two people in a schedule see each other on the map", async ({ browser, bas
   await cy.goto(`/schedule?id=${id}`);
   await expect(cy.getByText("This schedule is gone, or you are not in it.")).toBeVisible();
   for (const page of [ana, ben, cy]) await page.context().close();
+});
+
+// On a computer whose stand-in font is wider, the notice above the grid takes more lines until
+// the font arrives, and the grid then jumps up under the pointer. The first two tests failed
+// that way on Linux. This one holds the font back, so it fails on any computer if the grid is
+// drawn early.
+test("the grid to paint on is not drawn until the font has arrived", async ({ browser, baseURL }) => {
+  const context = await as(browser, baseURL, "dee");
+  const page = await context.newPage();
+  await page.route("**/*.woff2", async (route) => {
+    await new Promise((done) => setTimeout(done, 1200));
+    await route.continue();
+  });
+  await page.goto("/mine");
+  await block(page, PAINTED[0]).waitFor();
+  expect(await page.evaluate(() => document.fonts.status)).toBe("loaded");
+  await context.close();
 });

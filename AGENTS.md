@@ -22,13 +22,14 @@ Repository: <https://github.com/ichen27/overlap> (public, MIT). A member app for
 - `scripts/`: `app-files.mjs` (a copy of Slice OS's rules for an app's files, and its build), `check-app.mjs`, `bundle.mjs`, `slice.mjs` (the publisher), `local-slice.mjs` (runs `server.ts` here against SQLite), `dev-server.mjs` (the local preview).
 - `vendor/slice-server/`: a copy of Slice OS's server kit, which `server.ts` imports as `@slice/server`. Never edited here; see `THIRD-PARTY-NOTICES.md` for where it is from and how to update it.
 - `tests/`: `node --test`, one file per part or script. `tests/server.test.mjs` holds a test for every refusal.
-- `tests/browser/`: Playwright, for what only a browser shows: painting with a mouse, painting with a finger, two people on one map. They share one database and run in order. The finger test sends real touch input through the Chrome DevTools Protocol, so they are Chromium only.
+- `tests/browser/`: Playwright, for what only a browser shows: painting with a mouse, painting with a finger, two people on one map, and the grid waiting for the font. They share one database and run in order. The finger test sends real touch input through the Chrome DevTools Protocol, so they are Chromium only.
 - `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the plan it was built from.
 - `docs/mockup/`: the mockup the design was approved from. `docs/images/`: pictures, indexed in its README.
 
 ## Learned while building
 
 - **Nothing above the grid may change height while someone paints.** A notice that vanished on the first save moved the grid under the pointer and the next drag missed. A notice shown when a screen opens keeps its place and changes its words.
+- **The grid to paint on is not drawn until the font is in** (`fontsIn` in `parts/api.js`, at most two seconds). On Linux the stand-in font is wider, the notice above the grid took an extra line until the font arrived, and the grid then jumped up 32 pixels under the pointer. It passed on a Mac and failed on GitHub's computer.
 - **What is read for one week is kept with that week.** One week's changes held on their own were drawn for a frame under the next week's name, and could have been saved to it. The same holds for a schedule's answer and the week it is for.
 - **The outline goes around a free stretch, once.** Outlining each free block hid the shades, because in a real week most blocks are free.
 - **Types are removed, not checked,** by Slice OS and by `npm run check`. An import that is only used as a type is dropped; one that is never used is dropped too, so a test of the import rules must use what it imports.
@@ -43,7 +44,7 @@ Node 22.13 or newer.
 npm ci
 bash ci/run.sh     # parse, tests, Slice OS's rules, bundle; the same as CI
 npm run dev        # the app at http://127.0.0.1:4176/, saving to .local/overlap.sqlite
-npm run test:browser   # three tests in Chromium against the preview, on port 4177
+npm run test:browser   # four tests in Chromium against the preview, on port 4177
 ```
 
 The preview (`scripts/dev-server.mjs`) acts as one of four made-up members, Ana, Ben, Cy and Dee. Open `/__local` to choose which one a browser is; use a second browser or a private window to be two at once. It fetches Slice OS's kit into `.kit/` the first time a page loads. Delete `.local/` to start with nothing saved. It listens on this computer only; from another computer, forward the port over SSH.

@@ -2,7 +2,7 @@
 // changes for single weeks. Painting saves as it goes.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Notice, Page, Section, Tabs } from "@slice/kit";
-import { ask, createSaver } from "../parts/api.js";
+import { ask, createSaver, fontsIn } from "../parts/api.js";
 import { WeekGrid } from "../parts/grid.tsx";
 import { beginStroke, continueStroke } from "../parts/paint.js";
 import {
@@ -58,7 +58,10 @@ export default function Mine() {
     let showing = true;
     setLoaded("loading");
     ask("GET", "/api/me").then(
-      (me) => {
+      async (me) => {
+        // The grid is not drawn until the font is in: a notice above it that re-wraps when the
+        // font arrives would move the grid under someone already painting.
+        await fontsIn();
         if (!showing) return;
         setFilled(me.usual !== null);
         setOpened({ filled: me.usual !== null, semester: me.usualSemester });

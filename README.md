@@ -68,7 +68,7 @@ The preview stands in for Slice OS: it builds `app/` the way Slice OS does, says
 ```sh
 npm test               # the rules, the numbers and the screens' logic
 npm run check          # the app fits Slice OS's limits and every file builds
-npm run test:browser   # three tests in Chromium; the first run needs: npx playwright install chromium
+npm run test:browser   # four tests in Chromium; the first run needs: npx playwright install chromium
 bash ci/run.sh         # all of the above and the publish bundle, as CI runs them
 ```
 

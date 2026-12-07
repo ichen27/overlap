@@ -1,7 +1,7 @@
 // How a page asks the server, and how saves are kept in order.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ask, createSaver, initials, shownName } from "../app/parts/api.js";
+import { ask, createSaver, fontsIn, initials, shownName } from "../app/parts/api.js";
 
 const settle = () => new Promise(setImmediate);
 
@@ -93,4 +93,36 @@ test("a request that cannot be made says so", async (t) => {
 test("names", () => {
   assert.deepEqual(["Ana Núñez", "  ", "cher", undefined].map(shownName), ["Ana Núñez", "A member", "cher", "A member"]);
   assert.deepEqual(["Ana Núñez", "", "cher", "Mary Jo Kim", null].map(initials), ["AN", "?", "C", "MJ", "?"]);
+});
+
+// Text drawn in a stand-in font can wrap onto more lines than it will once the real font
+// arrives. A grid drawn under it then moves, under the pointer of someone already painting.
+test("fontsIn waits for the page's fonts", async () => {
+  let arrive;
+  const page = { body: { offsetHeight: 0 }, fonts: { ready: new Promise((done) => (arrive = done)) } };
+  let said = false;
+  fontsIn(page, 5000).then(() => (said = true));
+  await settle();
+  assert.equal(said, false);
+  arrive();
+  await settle();
+  assert.equal(said, true);
+});
+
+test("fontsIn lays the page out before asking, so a font not asked for yet is waited for", async () => {
+  const order = [];
+  const page = {
+    body: { get offsetHeight() { order.push("laid out"); return 0; } },
+    fonts: { get ready() { order.push("asked"); return Promise.resolve(); } },
+  };
+  await fontsIn(page, 5000);
+  assert.deepEqual(order, ["laid out", "asked"]);
+});
+
+test("fontsIn gives up on fonts that do not arrive, and on a browser that cannot say", async () => {
+  const started = Date.now();
+  await fontsIn({ body: { offsetHeight: 0 }, fonts: { ready: new Promise(() => {}) } }, 30);
+  assert.ok(Date.now() - started >= 25);
+  await fontsIn({ body: { offsetHeight: 0 } }, 5000);
+  await fontsIn(undefined, 5000);
 });
