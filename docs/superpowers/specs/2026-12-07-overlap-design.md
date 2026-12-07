@@ -79,7 +79,7 @@ The app is in Slice OS's app format. Its bar has two sections: **Schedules** (`h
 ## Rules
 
 1. **Who is covered.** A schedule's map covers the people who have joined it and have saved a usual week. Everyone else in the schedule is named as not covered and is never counted.
-2. **A week.** 336 half-hour blocks, Monday 12:00 AM first. A person's week for a given Monday is their usual week with that week's changes applied. A week's changes are kept as the blocks that differ from the usual week, so a later change to the usual week carries into weeks already adjusted.
+2. **A week.** 336 half-hour blocks, Monday 12:00 AM first. A person's week for a given Monday is their usual week with that week's changes applied. A week's changes are kept as the blocks the person painted for that week, each as painted, so a later change to the usual week carries into every other block of a week already adjusted and never undoes a painted one. (Changed while building: kept only as "blocks that differ", a block marked busy for one week turned free when the same time was later added to the usual week.)
 3. **Seeing.** A person's busy blocks are sent only to someone who has joined a schedule that the person has also joined, and only through that schedule. An invited person's blocks are sent to nobody, and an invited person is sent nobody's.
 4. **Changing.** A person changes only their own weeks. Only the maker renames a schedule, changes its hours, invites, removes others, replaces the link or deletes it. Anyone can remove themself.
 5. **Joining.** By the schedule's link, or by accepting an invitation. An invitation exists only because the maker added the person. Replacing the link stops the old one working.

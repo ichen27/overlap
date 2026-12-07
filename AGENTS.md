@@ -14,14 +14,42 @@ Repository: <https://github.com/ichen27/overlap> (public, MIT). A member app for
 ## Layout
 
 - `app/`: the app as Slice OS takes it.
-- `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the build plan.
-- `docs/mockup/`: the mockup the design was approved from. It is a picture of the app, not its source.
+  - `app.json` (name, the two sections of the bar), `guide.md` (members read it in Slice OS), `icon.svg`, `app.css` (classes prefixed `ov-`; layout and the map's colors only, the rest is the kit's look).
+  - `server.ts`: every table and every rule about who is sent whose week. One file, by Slice OS's rule.
+  - `screens/home.tsx` (`/`, Schedules and invitations), `mine.tsx` (`/mine`, My week), `schedule.tsx` (`/schedule?id=…`, the map), `join.tsx` (`/join?t=…`).
+  - `parts/` with no page in them, each tested directly: `week.js` (a week of 336 blocks, Mondays, words for times), `best.js` (counts, shades, free stretches, best times), `paint.js` (what a drag does), `api.js` (asking the server, saves in order, names), `teams.js` (teams from Slice OS, who is ticked), `view.js` (from the server's answer to what the schedule screen draws and says), `words.js` (sentences and addresses shared by screens).
+  - `parts/` that draw: `grid.tsx` (the week grid, for painting and for the map), `form.tsx` (hours, tick box, team picker), `manage.tsx` (the maker's dialog, and leaving).
+- `scripts/`: `app-files.mjs` (a copy of Slice OS's rules for an app's files, and its build), `check-app.mjs`, `bundle.mjs`, `slice.mjs` (the publisher), `local-slice.mjs` (runs `server.ts` here against SQLite), `dev-server.mjs` (the local preview).
+- `vendor/slice-server/`: a copy of Slice OS's server kit, which `server.ts` imports as `@slice/server`. Never edited here; see `THIRD-PARTY-NOTICES.md` for where it is from and how to update it.
+- `tests/`: `node --test`, one file per part or script. `tests/server.test.mjs` holds a test for every refusal.
+- `tests/browser/`: Playwright, for what only a browser shows: painting with a mouse, painting with a finger, two people on one map, and the grid waiting for the font. They share one database and run in order. The finger test sends real touch input through the Chrome DevTools Protocol, so they are Chromium only.
+- `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the plan it was built from.
+- `docs/mockup/`: the mockup the design was approved from. `docs/images/`: pictures, indexed in its README.
 
-The build plan names every other file and what it is for. Update this section as they are added.
+## Learned while building
+
+- **Nothing above the grid may change height while someone paints.** A notice that vanished on the first save moved the grid under the pointer and the next drag missed. A notice shown when a screen opens keeps its place and changes its words.
+- **The grid to paint on is not drawn until the font is in** (`fontsIn` in `parts/api.js`, at most two seconds). On Linux the stand-in font is wider, the notice above the grid took an extra line until the font arrived, and the grid then jumped up 32 pixels under the pointer. It passed on a Mac and failed on GitHub's computer.
+- **What is read for one week is kept with that week.** One week's changes held on their own were drawn for a frame under the next week's name, and could have been saved to it. The same holds for a schedule's answer and the week it is for.
+- **The outline goes around a free stretch, once.** Outlining each free block hid the shades, because in a real week most blocks are free.
+- **Types are removed, not checked,** by Slice OS and by `npm run check`. An import that is only used as a type is dropped; one that is never used is dropped too, so a test of the import rules must use what it imports.
+- **`useScreen()` gives the path only.** A screen reads `?id=` and `?t=` from `window.location.search` itself. Whether the query survives under Slice OS's own bar is not verified.
+- **An invited person is told a schedule is gone,** like anyone outside it, until they accept. The server cannot say more without saying the schedule exists.
 
 ## Setup and checks
 
-Nothing to install or run yet. The build plan's first task adds the checks (`bash ci/run.sh`) and the local preview (`npm run dev`); record them here when they exist.
+Node 22.13 or newer.
+
+```sh
+npm ci
+bash ci/run.sh     # parse, tests, Slice OS's rules, bundle; the same as CI
+npm run dev        # the app at http://127.0.0.1:4176/, saving to .local/overlap.sqlite
+npm run test:browser   # four tests in Chromium against the preview, on port 4177
+```
+
+The preview (`scripts/dev-server.mjs`) acts as one of four made-up members, Ana, Ben, Cy and Dee. Open `/__local` to choose which one a browser is; use a second browser or a private window to be two at once. It fetches Slice OS's kit into `.kit/` the first time a page loads. Delete `.local/` to start with nothing saved. It listens on this computer only; from another computer, forward the port over SSH.
+
+Write the test first for anything in `app/parts/`, `app/server.ts` or `scripts/`, and watch it fail. The server runs at Slice OS on Cloudflare D1: keep each request to a few database calls (use `db.batch`), bind at most 100 values in a statement, and read a schedule's people with joins, never a list of IDs. The local database refuses a statement with more than 100 values so a test catches it. `scripts/app-files.mjs` carries a copy of Slice OS's rules for an app's files; update it when Slice OS's change.
 
 ## Changes and publishing
 

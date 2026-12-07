@@ -1,0 +1,9 @@
+{
+  "shape": 1,
+  "name": "Overlap",
+  "description": "Mark when you are busy, and see the times your team is free to meet.",
+  "sections": [
+    { "screen": "home", "label": "Schedules", "icon": "calendar" },
+    { "screen": "mine", "label": "My week", "icon": "clock" }
+  ]
+}
