@@ -21,7 +21,14 @@ The build plan names every other file and what it is for. Update this section as
 
 ## Setup and checks
 
-Nothing to install or run yet. The build plan's first task adds the checks (`bash ci/run.sh`) and the local preview (`npm run dev`); record them here when they exist.
+Node 22.13 or newer.
+
+```sh
+npm ci
+bash ci/run.sh     # parse, tests, Slice OS's rules, bundle; the same as CI
+```
+
+Write the test first for anything in `app/parts/`, `app/server.ts` or `scripts/`, and watch it fail. `scripts/app-files.mjs` carries a copy of Slice OS's rules for an app's files; update it when Slice OS's change.
 
 ## Changes and publishing
 

@@ -1,0 +1,20 @@
+{
+  "name": "overlap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Find the time a team can meet: everyone's busy times laid over each other as a map of the week. A member app for Slice OS.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "check": "node scripts/check-app.mjs",
+    "bundle": "node scripts/bundle.mjs"
+  },
+  "devDependencies": {
+    "acorn": "8.14.1",
+    "sucrase": "3.35.0"
+  }
+}
