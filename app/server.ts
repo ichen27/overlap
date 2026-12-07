@@ -48,6 +48,19 @@ function mixWeeks(a: string, b: string): string {
   return mixed;
 }
 
+/**
+ * A person's week for one Monday: their usual week, except in the blocks they painted for that
+ * week, which stay as painted. `painted` marks those blocks and `busy` is the week as it was
+ * painted. So a later change to the usual week carries into every block of that week the person
+ * did not touch, and never undoes one they did.
+ */
+function weekWith(usual: string, painted: string | null, busy: string | null): string {
+  if (!isWeek(painted) || !isWeek(busy)) return usual;
+  let week = "";
+  for (let index = 0; index < WEEK_SLOTS; index++) week += painted[index] === "1" ? busy[index] : usual[index];
+  return week;
+}
+
 const now = () => new Date().toISOString();
 
 // The tables are made the first time each database is seen. Slice OS hands the same one to every
@@ -60,7 +73,7 @@ async function ready(db: any) {
       "CREATE TABLE IF NOT EXISTS people (member_id TEXT PRIMARY KEY, name TEXT NOT NULL, usual TEXT, usual_at TEXT, usual_semester TEXT)",
     ),
     db.prepare(
-      "CREATE TABLE IF NOT EXISTS week_changes (member_id TEXT NOT NULL, week TEXT NOT NULL, changes TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (member_id, week))",
+      "CREATE TABLE IF NOT EXISTS week_changes (member_id TEXT NOT NULL, week TEXT NOT NULL, changes TEXT NOT NULL, busy TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (member_id, week))",
     ),
     db.prepare(
       "CREATE TABLE IF NOT EXISTS schedules (id TEXT PRIMARY KEY, name TEXT NOT NULL, maker_id TEXT NOT NULL, link TEXT NOT NULL UNIQUE, start_slot INTEGER NOT NULL, end_slot INTEGER NOT NULL, weekend INTEGER NOT NULL, made_at TEXT NOT NULL)",
@@ -93,12 +106,14 @@ async function mine(db: any, me: { id: string; name: string }) {
 async function myWeek(db: any, memberId: string, monday: string) {
   const row = await db
     .prepare(
-      "SELECT p.usual, c.changes FROM people p LEFT JOIN week_changes c ON c.member_id = p.member_id AND c.week = ? WHERE p.member_id = ?",
+      "SELECT p.usual, c.changes, c.busy FROM people p LEFT JOIN week_changes c ON c.member_id = p.member_id AND c.week = ? WHERE p.member_id = ?",
     )
     .bind(monday, memberId)
     .first();
-  const changes = row?.changes ?? EMPTY_WEEK;
-  return { week: mixWeeks(row?.usual ?? EMPTY_WEEK, changes), changes };
+  const usual = row?.usual ?? EMPTY_WEEK;
+  const week = weekWith(usual, row?.changes ?? null, row?.busy ?? null);
+  // What is sent as the week's changes is where it differs from the usual week as that now is.
+  return { week, changes: mixWeeks(usual, week) };
 }
 
 type Standing = "maker" | "joined" | "invited" | null;
@@ -220,15 +235,17 @@ export default serve({
       if (!isWeek(changes)) throw refuse(400, NOT_A_WEEK);
       const person = await db.prepare("SELECT usual FROM people WHERE member_id = ?").bind(me.id).first();
       if (!person?.usual) throw refuse(409, "Fill in your usual week first.");
+      // The blocks sent are the ones painted for this week; the week as painted is kept with them.
+      const week = mixWeeks(person.usual, changes);
       const saving = changes.includes("1")
         ? db
             .prepare(
-              "INSERT INTO week_changes (member_id, week, changes, at) VALUES (?, ?, ?, ?) ON CONFLICT (member_id, week) DO UPDATE SET changes = excluded.changes, at = excluded.at",
+              "INSERT INTO week_changes (member_id, week, changes, busy, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (member_id, week) DO UPDATE SET changes = excluded.changes, busy = excluded.busy, at = excluded.at",
             )
-            .bind(me.id, params.monday, changes, now())
+            .bind(me.id, params.monday, changes, week, now())
         : db.prepare("DELETE FROM week_changes WHERE member_id = ? AND week = ?").bind(me.id, params.monday);
       await db.batch([named(db, me), saving]);
-      return { week: mixWeeks(person.usual, changes), changes };
+      return { week, changes };
     },
 
     "GET /api/schedules": async ({ me, db }) => {
@@ -295,7 +312,7 @@ export default serve({
       // statement. Whose blocks go out is decided just below, row by row.
       const { results } = await db
         .prepare(
-          `SELECT sp.member_id, sp.name AS listed_name, sp.state, p.name, p.usual, p.usual_at, p.usual_semester, c.changes
+          `SELECT sp.member_id, sp.name AS listed_name, sp.state, p.name, p.usual, p.usual_at, p.usual_semester, c.changes, c.busy
           FROM schedule_people sp
           LEFT JOIN people p ON p.member_id = sp.member_id
           LEFT JOIN week_changes c ON c.member_id = sp.member_id AND c.week = ?
@@ -326,7 +343,7 @@ export default serve({
             covered,
             usualAt: covered ? row.usual_at : null,
             usualSemester: covered ? row.usual_semester : null,
-            busy: covered ? mixWeeks(row.usual, row.changes ?? EMPTY_WEEK) : null,
+            busy: covered ? weekWith(row.usual, row.changes, row.busy) : null,
           };
         }),
       };

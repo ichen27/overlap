@@ -340,3 +340,27 @@ test("a member with no name is still listed", async () => {
   const listed = person((await ana("GET", `/api/schedules/${id}?week=${WEEK}`)).body, "m-zed");
   assert.deepEqual([listed.name, listed.state, listed.busy], ["", "joined", busyAt(1)]);
 });
+
+test("what was painted for one week stays as painted when the usual week later changes", async () => {
+  const { ana, ben } = start();
+  // Ana's usual week is busy at block 5. For one week she is also busy at 3, and free at 5.
+  await ana("PUT", "/api/me/usual", { week: busyAt(5) });
+  await ana("PUT", `/api/me/weeks/${WEEK}`, { changes: busyAt(3, 5) });
+  assert.equal((await ana("GET", `/api/me/weeks/${WEEK}`)).body.week, busyAt(3));
+  // Later her usual week gains 3 (the same time she had marked for that week), loses 5, gains 9.
+  await ana("PUT", "/api/me/usual", { week: busyAt(3, 9) });
+  // That week: 3 is still busy and 5 still free, as she painted them; 9 follows the usual week.
+  // Neither painted block differs from the usual week any more, so neither is a change.
+  assert.deepEqual((await ana("GET", `/api/me/weeks/${WEEK}`)).body, { week: busyAt(3, 9), changes: EMPTY_WEEK });
+  // The usual week changes again, away from what she painted: her painting holds.
+  await ana("PUT", "/api/me/usual", { week: busyAt(5) });
+  assert.deepEqual((await ana("GET", `/api/me/weeks/${WEEK}`)).body, { week: busyAt(3), changes: busyAt(3, 5) });
+  // The people in her schedules are sent the same week.
+  const { id, link } = await made(ana);
+  await ben("POST", `/api/join/${link}`);
+  assert.equal(person((await ben("GET", `/api/schedules/${id}?week=${WEEK}`)).body, "m-ana").busy, busyAt(3));
+  assert.equal(person((await ben("GET", `/api/schedules/${id}?week=2026-12-14`)).body, "m-ana").busy, busyAt(5));
+  // Painting that week again replaces what was kept for it.
+  await ana("PUT", `/api/me/weeks/${WEEK}`, { changes: busyAt(7) });
+  assert.deepEqual((await ana("GET", `/api/me/weeks/${WEEK}`)).body, { week: busyAt(5, 7), changes: busyAt(7) });
+});
