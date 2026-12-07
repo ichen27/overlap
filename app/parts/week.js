@@ -8,6 +8,7 @@ export const SLOTS_PER_DAY = 48;
 export const WEEK_SLOTS = 7 * SLOTS_PER_DAY;
 export const EMPTY_WEEK = "0".repeat(WEEK_SLOTS);
 export const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const DAY_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export const isWeek = (value) => typeof value === "string" && /^[01]{336}$/.test(value);
