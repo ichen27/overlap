@@ -29,7 +29,10 @@ Node 22.13 or newer.
 ```sh
 npm ci
 bash ci/run.sh     # parse, tests, Slice OS's rules, bundle; the same as CI
+npm run dev        # the app at http://127.0.0.1:4176/, saving to .local/overlap.sqlite
 ```
+
+The preview (`scripts/dev-server.mjs`) acts as one of four made-up members, Ana, Ben, Cy and Dee. Open `/__local` to choose which one a browser is; use a second browser or a private window to be two at once. It fetches Slice OS's kit into `.kit/` the first time a page loads. Delete `.local/` to start with nothing saved. It listens on this computer only; from another computer, forward the port over SSH.
 
 Write the test first for anything in `app/parts/`, `app/server.ts` or `scripts/`, and watch it fail. The server runs at Slice OS on Cloudflare D1: keep each request to a few database calls (use `db.batch`), bind at most 100 values in a statement, and read a schedule's people with joins, never a list of IDs. The local database refuses a statement with more than 100 values so a test catches it. `scripts/app-files.mjs` carries a copy of Slice OS's rules for an app's files; update it when Slice OS's change.
 

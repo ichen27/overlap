@@ -28,6 +28,16 @@ open overlap/docs/mockup/index.html    # macOS; on another system, open the file
 
 Choose **My week** and drag across the grid to mark busy times, then go back to **Schedules** and open the example team to see the map change.
 
+## Run what is built so far
+
+The app is being built on the `feat/overlap-app` branch. Its server code and a local preview work; the screens are still placeholders. Node 22.13 or newer.
+
+```sh
+npm ci
+npm test       # the rules for who is sent whose week, and the map's numbers
+npm run dev    # http://127.0.0.1:4176/ as a made-up member; /__local chooses which
+```
+
 ## What it will do
 
 - One usual week per person, used by every schedule they join, with changes for single weeks.
