@@ -17,6 +17,7 @@ Repository: <https://github.com/ichen27/overlap> (public, MIT). A member app for
 - `scripts/`: the checks and the publisher. `scripts/local-slice.mjs` runs `app/server.ts` on this computer, against a SQLite database, for the tests and the local preview.
 - `vendor/slice-server/`: a copy of Slice OS's server kit, which `server.ts` imports as `@slice/server`. Never edited here; see `THIRD-PARTY-NOTICES.md` for where it is from and how to update it.
 - `tests/`: `node --test`. `tests/server.test.mjs` holds a test for every refusal.
+- `tests/browser/`: Playwright, for what only a browser shows: painting with a mouse, painting with a finger, two people on one map. They share one database and run in order. The finger test sends real touch input through the Chrome DevTools Protocol, so they are Chromium only.
 - `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the build plan.
 - `docs/mockup/`: the mockup the design was approved from. It is a picture of the app, not its source.
 
@@ -30,6 +31,7 @@ Node 22.13 or newer.
 npm ci
 bash ci/run.sh     # parse, tests, Slice OS's rules, bundle; the same as CI
 npm run dev        # the app at http://127.0.0.1:4176/, saving to .local/overlap.sqlite
+npm run test:browser   # three tests in Chromium against the preview, on port 4177
 ```
 
 The preview (`scripts/dev-server.mjs`) acts as one of four made-up members, Ana, Ben, Cy and Dee. Open `/__local` to choose which one a browser is; use a second browser or a private window to be two at once. It fetches Slice OS's kit into `.kit/` the first time a page loads. Delete `.local/` to start with nothing saved. It listens on this computer only; from another computer, forward the port over SSH.

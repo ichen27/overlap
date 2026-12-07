@@ -4,7 +4,7 @@
 // (React, the kit's components and its look) from a copy fetched once from the public Slice OS
 // repository into .kit/.
 //
-// Usage: npm run dev [-- --port 4176] [--refresh-kit]
+// Usage: npm run dev [-- --port 4176] [--database <file or :memory:>] [--refresh-kit]
 // Then open /__local to choose which member this browser is. Two browsers, or one and a private
 // window, can be two members at once.
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -205,9 +205,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { values } = parseArgs({
     options: {
       port: { type: "string", default: "4176" },
+      // A SQLite file to save to, or ":memory:" to keep nothing after it stops.
+      database: { type: "string" },
       "refresh-kit": { type: "boolean", default: false },
     },
   });
-  const preview = await startPreview({ port: Number(values.port), refreshKit: values["refresh-kit"] });
+  const preview = await startPreview({ port: Number(values.port), database: values.database, refreshKit: values["refresh-kit"] });
   console.log(`Overlap is at ${preview.url}/ as Ana. Choose another member at ${preview.url}/__local`);
 }
