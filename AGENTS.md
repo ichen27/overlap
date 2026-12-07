@@ -13,15 +13,27 @@ Repository: <https://github.com/ichen27/overlap> (public, MIT). A member app for
 
 ## Layout
 
-- `app/`: the app as Slice OS takes it. `app/parts/week.js` and `best.js` are the week and the map's numbers; `app/server.ts` is every rule about who is sent whose week.
-- `scripts/`: the checks and the publisher. `scripts/local-slice.mjs` runs `app/server.ts` on this computer, against a SQLite database, for the tests and the local preview.
+- `app/`: the app as Slice OS takes it.
+  - `app.json` (name, the two sections of the bar), `guide.md` (members read it in Slice OS), `icon.svg`, `app.css` (classes prefixed `ov-`; layout and the map's colors only, the rest is the kit's look).
+  - `server.ts`: every table and every rule about who is sent whose week. One file, by Slice OS's rule.
+  - `screens/home.tsx` (`/`, Schedules and invitations), `mine.tsx` (`/mine`, My week), `schedule.tsx` (`/schedule?id=…`, the map), `join.tsx` (`/join?t=…`).
+  - `parts/` with no page in them, each tested directly: `week.js` (a week of 336 blocks, Mondays, words for times), `best.js` (counts, shades, free stretches, best times), `paint.js` (what a drag does), `api.js` (asking the server, saves in order, names), `teams.js` (teams from Slice OS, who is ticked), `view.js` (from the server's answer to what the schedule screen draws and says), `words.js` (sentences and addresses shared by screens).
+  - `parts/` that draw: `grid.tsx` (the week grid, for painting and for the map), `form.tsx` (hours, tick box, team picker), `manage.tsx` (the maker's dialog, and leaving).
+- `scripts/`: `app-files.mjs` (a copy of Slice OS's rules for an app's files, and its build), `check-app.mjs`, `bundle.mjs`, `slice.mjs` (the publisher), `local-slice.mjs` (runs `server.ts` here against SQLite), `dev-server.mjs` (the local preview).
 - `vendor/slice-server/`: a copy of Slice OS's server kit, which `server.ts` imports as `@slice/server`. Never edited here; see `THIRD-PARTY-NOTICES.md` for where it is from and how to update it.
-- `tests/`: `node --test`. `tests/server.test.mjs` holds a test for every refusal.
+- `tests/`: `node --test`, one file per part or script. `tests/server.test.mjs` holds a test for every refusal.
 - `tests/browser/`: Playwright, for what only a browser shows: painting with a mouse, painting with a finger, two people on one map. They share one database and run in order. The finger test sends real touch input through the Chrome DevTools Protocol, so they are Chromium only.
-- `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the build plan.
-- `docs/mockup/`: the mockup the design was approved from. It is a picture of the app, not its source.
+- `docs/superpowers/specs/`: the approved design. `docs/superpowers/plans/`: the plan it was built from.
+- `docs/mockup/`: the mockup the design was approved from. `docs/images/`: pictures, indexed in its README.
 
-The build plan names every other file and what it is for. Update this section as they are added.
+## Learned while building
+
+- **Nothing above the grid may change height while someone paints.** A notice that vanished on the first save moved the grid under the pointer and the next drag missed. A notice shown when a screen opens keeps its place and changes its words.
+- **What is read for one week is kept with that week.** One week's changes held on their own were drawn for a frame under the next week's name, and could have been saved to it. The same holds for a schedule's answer and the week it is for.
+- **The outline goes around a free stretch, once.** Outlining each free block hid the shades, because in a real week most blocks are free.
+- **Types are removed, not checked,** by Slice OS and by `npm run check`. An import that is only used as a type is dropped; one that is never used is dropped too, so a test of the import rules must use what it imports.
+- **`useScreen()` gives the path only.** A screen reads `?id=` and `?t=` from `window.location.search` itself. Whether the query survives under Slice OS's own bar is not verified.
+- **An invited person is told a schedule is gone,** like anyone outside it, until they accept. The server cannot say more without saying the schedule exists.
 
 ## Setup and checks
 
