@@ -63,5 +63,13 @@ Recorded December 7, 2026, by the owner:
 
 - **Where it runs:** Slice OS (`sliceos.app`) as a member app. Not deployed to Limelight Labs OS.
 - **Repository:** public, MIT license.
-- **Name:** a brand name, Overlap. Repository `ichen27/overlap`; app ID `overlap` if it is free at Slice OS (not checked yet).
+- **Name:** a brand name, Overlap. Repository `ichen27/overlap`; app ID `overlap`, reserved at Slice OS on December 7, 2026 (permanent).
 - **Announcement:** none.
+
+## Published
+
+- **December 7, 2026: version 1, a preview**, from commit `1b3966a` on `main`. Address <https://overlap.sliceos.app>; under Slice OS's bar at <https://sliceos.app/build/overlap>. Not live, not shared, Private.
+- Checked at Slice OS as the owner, without saving anything: Schedules and My week draw; `/api/me` and `/api/schedules` answer from Slice OS's database (so the tables were made there); `/__slice/organization` answers; `/schedule?id=…` keeps its `?id=` at the app's own address and says a schedule that does not exist is gone; signed out, every address answers 401.
+- Not checked: saving a week; making a schedule; a join link opened signed out; the rules with a second and third member; Copy link inside Slice OS's frame.
+- Slice OS's builder's guide and server kit were read that day and matched what the app was built against. Under Slice OS's bar the app is a frame that starts at `/`, so a reload there returns to Schedules.
+- The connection used to publish is kept outside this repository, under `~/.config/overlap/`. Connecting from a computer the owner is not sitting at needs a return address the owner's browser can reach: `node scripts/slice.mjs connect --callback <address>`.
