@@ -8,15 +8,15 @@ Overlap is a member app for [Slice OS](https://github.com/sliceconsultingsu/slic
 
 ## Status and limits
 
-**Published to Slice OS as a preview; not live.** As of December 7, 2026 version 1 is a preview at <https://overlap.sliceos.app> that only the app's owner sees. Nobody else can open it until the owner makes it live and shares it.
+**Live on Slice OS and open to every Slice member** since December 7, 2026, at <https://overlap.sliceos.app> (version 2).
 
-Checked at Slice OS, signed in as the owner: the screens load at the app's own address and under Slice OS's bar; the server code answers on Slice OS's database; an address with `?id=` keeps it at the app's own address.
+Checked at Slice OS, signed in as the owner: the screens load at the app's own address and under Slice OS's bar; a usual week saves and is read back; a schedule can be made, read, renamed and deleted; an address with `?id=` keeps it at the app's own address; signed out, every address answers 401.
 
-Not checked yet:
+Not checked yet at Slice OS:
 
-- saving a week and making a schedule at Slice OS (nothing has been saved there);
+- the rules for who sees whose week, with real second and third accounts. Locally they are covered by tests against the same server code and a SQLite database standing in for Slice OS's;
 - that a join link opened by someone who is signed out comes back to the link after sign-in;
-- the rules for who sees whose week, with real second and third accounts. Locally they are covered by tests against the same server code and a SQLite database standing in for Slice OS's.
+- copying a link from inside Slice OS's frame.
 
 Under Slice OS's own bar the app runs in a frame that starts at Schedules, so reloading there returns to Schedules; a schedule's own address is at `overlap.sliceos.app`.
 
