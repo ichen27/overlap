@@ -16,9 +16,10 @@ Repository: <https://github.com/ichen27/overlap> (public, MIT). A member app for
 - `app/`: the app as Slice OS takes it.
   - `app.json` (name, the two sections of the bar), `guide.md` (members read it in Slice OS), `icon.svg`, `app.css` (classes prefixed `ov-`; layout and the map's colors only, the rest is the kit's look).
   - `server.ts`: every table and every rule about who is sent whose week. One file, by Slice OS's rule.
-  - `screens/home.tsx` (`/`, Schedules and invitations), `mine.tsx` (`/mine`, My week), `schedule.tsx` (`/schedule?id=…`, the map), `join.tsx` (`/join?t=…`).
+  - `screens/home.tsx` (`/`, Schedules and invitations), `mine.tsx` (`/mine`, My week), `schedule.tsx` (`/schedule?id=…`, the map), `join.tsx` (`/join?t=…`), `demo.tsx` (`/demo`, a made-up schedule with what it shows and what to try; it reads and sends nothing).
   - `parts/` with no page in them, each tested directly: `week.js` (a week of 336 blocks, Mondays, words for times), `best.js` (counts, shades, free stretches, best times), `paint.js` (what a drag does), `api.js` (asking the server, saves in order, names), `teams.js` (teams from Slice OS, who is ticked), `view.js` (from the server's answer to what the schedule screen draws and says), `words.js` (sentences and addresses shared by screens).
-  - `parts/` that draw: `grid.tsx` (the week grid, for painting and for the map), `form.tsx` (hours, tick box, team picker), `manage.tsx` (the maker's dialog, and leaving).
+  - `parts/demo.js`: the demo's made-up team and their weeks, in the shape the server sends a schedule. Every ID starts `demo-`.
+  - `parts/` that draw: `map.tsx` (a schedule drawn: cover line, map, best times, people; used by both `schedule.tsx` and `demo.tsx`, so the demo always matches the real thing), `grid.tsx` (the week grid, for painting and for the map), `form.tsx` (hours, tick box, team picker), `manage.tsx` (the maker's dialog, and leaving).
 - `scripts/`: `app-files.mjs` (a copy of Slice OS's rules for an app's files, and its build), `check-app.mjs`, `bundle.mjs`, `slice.mjs` (the publisher), `local-slice.mjs` (runs `server.ts` here against SQLite), `dev-server.mjs` (the local preview).
 - `vendor/slice-server/`: a copy of Slice OS's server kit, which `server.ts` imports as `@slice/server`. Never edited here; see `THIRD-PARTY-NOTICES.md` for where it is from and how to update it.
 - `tests/`: `node --test`, one file per part or script. `tests/server.test.mjs` holds a test for every refusal.
