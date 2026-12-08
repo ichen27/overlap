@@ -2,6 +2,10 @@
 
 Overlap finds the time a team can meet. Everyone marks when they are busy, and a schedule lays those weeks over each other as one map: the darker a block, the more people are busy then. The times everyone is free are outlined.
 
+## See the demo first
+
+**Demo**, in the app's bar, opens a sample schedule for a made-up client team: six made-up people, four of whom have filled in their weeks. It says what you are looking at and gives four things to try, such as pressing a best time or a person. It is drawn exactly as a real schedule is. Nobody in it is a real member, and nothing you press there is saved.
+
 ## Fill in your week
 
 Open **My week** and drag across the times you are busy. Drag from a busy block to clear it. On a phone, drag with a finger on the days; drag on the column of times to scroll. Everything saves as you go.

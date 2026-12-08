@@ -1,6 +1,6 @@
 // What only a browser can show: a week painted with a mouse is saved, a week painted with a
 // finger is saved, two people in a schedule see each other on the map, and the grid is not drawn
-// until the font is in.
+// until the font is in. The demo is drawn without asking the server.
 //
 // The tests share the preview's database and run in the order written: the third relies on the
 // weeks the first two painted.
@@ -112,5 +112,25 @@ test("the grid to paint on is not drawn until the font has arrived", async ({ br
   await page.goto("/mine");
   await block(page, PAINTED[0]).waitFor();
   expect(await page.evaluate(() => document.fonts.status)).toBe("loaded");
+  await context.close();
+});
+
+test("the demo draws a made-up schedule and never asks the server", async ({ browser, baseURL }) => {
+  const context = await as(browser, baseURL, "dee");
+  const page = await context.newPage();
+  const asked = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) asked.push(request.url());
+  });
+  await page.goto("/demo");
+  await expect(page.getByText("Covers 4 of 6 people.", { exact: false })).toBeVisible();
+  const best = page.locator("button.ov-pick", { hasText: "everyone free" }).first();
+  await best.click();
+  await expect(best).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("For a meeting of").selectOption("4");
+  await expect(page.locator("button.ov-pick", { hasText: "without" }).first()).toBeVisible();
+  await page.getByRole("button", { name: /Jordan Ellis/ }).click();
+  await expect(page.locator(".ov-who").first()).toBeVisible();
+  expect(asked).toEqual([]);
   await context.close();
 });

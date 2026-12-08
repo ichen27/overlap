@@ -196,6 +196,9 @@ export default function Home() {
       ) : joined.length === 0 ? (
         <Empty title="No schedules yet">
           <p>Make one with New schedule, or open a link someone sent you.</p>
+          <p>
+            New to Overlap? <Link to="/demo">See a demo schedule</Link> with made-up people first.
+          </p>
         </Empty>
       ) : (
         <div className="ov-cards">

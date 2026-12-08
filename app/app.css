@@ -443,3 +443,34 @@
 .kit-dialog .ov-sticky .kit-notice {
   margin: 0 0 12px;
 }
+
+/* The demo: what it shows and what to try, side by side above the map, and a line on each person. */
+.ov-demo-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.ov-demo-intro p {
+  margin: 0 0 10px;
+}
+.ov-steps {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+.ov-steps li {
+  margin: 0 0 6px;
+}
+.ov-pick:has(.ov-about) {
+  flex-wrap: wrap;
+}
+.ov-pick .ov-about {
+  flex-basis: 100%;
+  padding-left: 34px;
+  text-align: left;
+}
+@media (max-width: 860px) {
+  .ov-demo-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
